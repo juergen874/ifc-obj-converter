@@ -17,9 +17,10 @@
 
 ---
 
-## 🌐 Live Web App & Demo
+## 🌐 Live Web Apps & Demo
 
-👉 **[Open directly in browser (GitHub Pages)](https://juergen874.github.io/ifc-obj-converter/)**
+- 👉 **[IFC ➔ OBJ 3D Converter (GitHub Pages)](https://juergen874.github.io/ifc-obj-converter/)**
+- 👉 **[IFC Nullpunkt-, Drehungs- & Höhen-Ausrichter / IFC Aligner (GitHub Pages)](https://juergen874.github.io/ifc-obj-converter/ifc_aligner.html)**
 
 ---
 
@@ -85,9 +86,25 @@ This web app runs **100% inside your browser's secure sandbox** (Edge, Chrome, F
 
 ## 📦 Offline Usage
 
-Download [`ifc_obj_converter.html`](ifc_obj_converter.html) and open it directly:
-1. Double-click `ifc_obj_converter.html` in Chrome, Microsoft Edge, or Firefox.
+Download [`ifc_obj_converter.html`](ifc_obj_converter.html) or [`ifc_aligner.html`](ifc_aligner.html) and open directly:
+1. Double-click the `.html` file in Chrome, Microsoft Edge, or Firefox.
 2. Ready! Runs entirely without network connectivity.
+
+---
+
+## 🎯 Companion Tool: IFC Origin, Rotation & Elevation Aligner (`ifc_aligner.html`)
+
+Need to align a **luminaire / MEP IFC** (e.g., from DIALux evo) back onto a **reference 3D building IFC** (e.g., with plant/UTM coordinates or `GNP` site origin) instead of converting to `.obj`?
+
+👉 **[Open IFC Aligner directly in browser](https://juergen874.github.io/ifc-obj-converter/ifc_aligner.html)**
+
+### Key Capabilities
+- **⚡ Automatic Site & Unit Alignment:** Reads `IfcSite` placement (`GNP` or coordinate fallback) from the reference 3D IFC and automatically converts length units (`m` ↔ `mm`) for the target IFC.
+- **🧭 Single-Window Multi-View Wireframe Preview:** Switchable canvas between **Plan (X/Y)**, **Elevation (X/Z)**, and **Side View (Y/Z)** with independent per-view zoom (buttons, mouse wheel, 2-finger pinch), pan, fullscreen mode, and Shift/right-click drag positioning.
+- **🧱 Full 3D IFC Wireframe Extraction:** Renders real edge geometry from both IFCs (`IfcTriangulatedFaceSet`, `IfcExtrudedAreaSolid`, `IfcFacetedBrep`, `IfcFaceBasedSurfaceModel`, `IfcMappedItem`, `IfcPolyline`, etc.).
+- **🔄 Manual Rotation & Z Elevation:** Rotate around the Z-axis (optionally around the model center pivot so luminaires stay centered over the floor plan) and fine-tune X, Y, Z coordinates.
+- **💾 Save & Reload Alignment Profiles:** Save your shift & rotation under named browser presets (`localStorage` + automatic `"Letzter Stand (Auto)"`) or export/import portable `.json` preset files with automatic unit scaling (`m` / `mm`).
+- **🔐 Lossless Latin-1 / STEP Export:** Modifies `IfcSite` placement cleanly (creating safe non-shared entities if needed) and preserves original ISO-8859-1 encoding and STEP formatting.
 
 ---
 
@@ -113,9 +130,10 @@ Licensed under the [MIT License](LICENSE) – free for private and commercial us
 
 ---
 
-## 🌐 Live Web-App & Demo
+## 🌐 Live Web-Apps & Demo
 
-👉 **[Direkt im Browser öffnen (GitHub Pages)](https://juergen874.github.io/ifc-obj-converter/)**
+- 👉 **[IFC ➔ OBJ 3D-Konverter im Browser öffnen (GitHub Pages)](https://juergen874.github.io/ifc-obj-converter/)**
+- 👉 **[IFC Nullpunkt-, Drehungs- & Höhen-Ausrichter im Browser öffnen (GitHub Pages)](https://juergen874.github.io/ifc-obj-converter/ifc_aligner.html)**
 
 ---
 
@@ -181,9 +199,25 @@ Diese Web-App läuft **zu 100% in der sicheren Sandbox Ihres normalen Browsers**
 
 ## 📦 Lokale Nutzung ohne Internet
 
-Sie können die Datei [`ifc_obj_converter.html`](ifc_obj_converter.html) einfach herunterladen und lokal abspeichern:
-1. `ifc_obj_converter.html` per Doppelklick in Chrome, Microsoft Edge oder Firefox öffnen.
+Sie können [`ifc_obj_converter.html`](ifc_obj_converter.html) oder [`ifc_aligner.html`](ifc_aligner.html) einfach herunterladen und lokal abspeichern:
+1. Die gewünschte `.html`-Datei per Doppelklick in Chrome, Microsoft Edge oder Firefox öffnen.
 2. Fertig! Funktioniert komplett ohne Netzwerkverbindung oder Server.
+
+---
+
+## 🎯 Zusatz-Tool: IFC Nullpunkt-, Drehungs- & Höhen-Ausrichter (`ifc_aligner.html`)
+
+Wenn Sie z. B. eine **Beleuchtungs-IFC (aus DIALux evo)** exakt auf den Werks-/Gebäudenullpunkt (`IfcSite` / `GNP`) eines **3D-Referenzmodells** ausrichten, drehen, in der Höhe anpassen und anschließend wieder als `.ifc` speichern möchten:
+
+👉 **[IFC Ausrichter direkt im Browser öffnen](https://juergen874.github.io/ifc-obj-converter/ifc_aligner.html)**
+
+### Funktionen im Überblick
+- **⚡ Automatischer Nullpunkt- & Einheitenabgleich:** Übernimmt die `IfcSite`-Position (z. B. `GNP`) aus der 3D-Referenz-IFC automatisch und rechnet zwischen Metern (`m`) und Millimetern (`mm`) korrekt um.
+- **🧭 Einzelfenster-Vorschau mit Ansichten-Umschalter:** Wechsel zwischen **Draufsicht (X/Y)**, **Höhenprofil (X/Z)** und **Seitenansicht (Y/Z)** im selben Fenster — jeweils unabhängig skalierbar (Buttons, Mausrad, 2-Finger-Pinch), verschiebbar sowie mit **Vollbild-Modus** und **Shift+Ziehen / Rechtsklick** zum direkten Verschieben des Zielmodells.
+- **🧱 Echte 3D-Drahtgitter-Geometrie:** Extrahiert Geometrie-Kanten beider IFC-Dateien (`IfcTriangulatedFaceSet`, `IfcExtrudedAreaSolid`, `IfcFacetedBrep`, `IfcFaceBasedSurfaceModel`, `IfcMappedItem`, `IfcPolyline`, etc.).
+- **🔄 Manuelle Drehung & Z-Höhe:** Präzise Rotation um die Z-Achse (auf Wunsch um den Modell-Mittelpunkt, damit die Leuchten über dem Grundriss bleiben) sowie Feinjustierung von X, Y und Z.
+- **💾 Verschiebung & Drehung merken / laden:** Speichert Profile direkt im Browser (`localStorage` + automatischer `Letzter Stand (Auto)`) sowie als portablen **JSON-Export/-Import** inklusive automatischer Einheitenumrechnung (`m` / `mm`).
+- **🔐 Verlustfreier IFC-Export:** Aktualisiert `IfcSite`-Platzierung sauber (legt bei gemeinsam genutzten Referenzen automatisch neue Entities an) und erhält Original-Encoding (ISO-8859-1) und STEP-Struktur.
 
 ---
 

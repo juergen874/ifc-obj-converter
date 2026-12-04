@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IFC Ausrichter – Nullpunkt, Drehung &amp; Höhe</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --canvas: #0b1120;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .title-wrap { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #38bdf8, #2563eb); font-weight: 800; font-size: 15px;
+    }
+    h1 { font-size: 1.1rem; }
+    .sub { font-size: 0.76rem; color: var(--muted); }
+    .badge {
+      background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 5px 12px; border-radius: 20px; font-size: 0.76rem; font-weight: 600;
+    }
+    .layout {
+      flex: 1; display: grid; grid-template-columns: 370px 1fr; gap: 14px; padding: 14px;
+      max-width: 1700px; width: 100%; margin: 0 auto;
+    }
+    .layout.wide { grid-template-columns: 1fr; }
+    .layout.wide .sidebar { display: none; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    .sidebar { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .card h2 { font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+    .drop {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 11px; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s; background: rgba(15, 23, 42, 0.5);
+    }
+    .drop:hover, .drop.drag { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .drop.ok-target { border-color: var(--orange); }
+    .drop.ok-ref { border-color: var(--green); }
+    .drop-title { font-weight: 600; font-size: 0.86rem; display: flex; justify-content: space-between; align-items: center; }
+    .drop-info { font-size: 0.74rem; color: var(--muted); margin-top: 4px; word-break: break-all; }
+    input[type="file"] { display: none; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; color: var(--muted); }
+    input[type="number"], input[type="text"], select {
+      background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      padding: 6px 8px; border-radius: 7px; font-size: 0.85rem; width: 100%;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    button {
+      background: #334155; color: var(--text); border: 1px solid #475569; border-radius: 8px;
+      padding: 7px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.15); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: #0284c7; border-color: #38bdf8; }
+    button.save { background: #16a34a; border-color: #22c55e; font-size: 0.9rem; padding: 10px; }
+    button.active { background: #0369a1; border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8 inset; }
+    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .chk { display: flex; align-items: center; gap: 8px; font-size: 0.79rem; color: var(--text); cursor: pointer; }
+    .status-box {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+      font-size: 0.75rem; line-height: 1.45; color: var(--muted); max-height: 130px; overflow-y: auto;
+    }
+    .status-box b { color: var(--text); }
+    .views { display: flex; flex-direction: column; min-height: 580px; }
+    .canvas-card {
+      flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px;
+      display: flex; flex-direction: column; gap: 8px; position: relative;
+    }
+    .canvas-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .legend { display: flex; gap: 12px; font-size: 0.76rem; align-items: center; flex-wrap: wrap; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    canvas {
+      width: 100%; flex: 1; min-height: 460px; background: var(--canvas);
+      border: 1px solid var(--border); border-radius: 8px; display: block; touch-action: none;
+    }
+    .hint { font-size: 0.73rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <div class="logo">IFC</div>
+      <div>
+        <h1>IFC Nullpunkt-, Drehungs- &amp; Höhen-Ausrichter</h1>
+        <div class="sub">Automatischer Nullpunktabgleich + manuelle Rotation, Z-Höhe &amp; Export (100 % lokal im Browser)</div>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" id="btnWide" onclick="toggleWide()">⛶ Vollbild-Vorschau</button>
+      <div class="badge">Offline • Lokal</div>
+    </div>
+  </header>
+
+  <div id="mainLayout" class="layout">
+    <div class="sidebar">
+      <!-- 1. Dateien -->
+      <div class="card">
+        <h2>1. IFC-Dateien laden</h2>
+        <div id="dropTarget" class="drop ok-target" onclick="document.getElementById('fileTarget').click()">
+          <div class="drop-title"><span>🎯 Ziel-IFC (z. B. Beleuchtung.ifc)</span><span id="tagTarget" style="color:var(--orange)">Wählen</span></div>
+          <div id="infoTarget" class="drop-info">Klicken oder Datei hierher ziehen (wird angepasst &amp; gespeichert)</div>
+          <input id="fileTarget" type="file" accept=".ifc">
+        </div>
+        <div id="dropRef" class="drop" onclick="document.getElementById('fileRef').click()">
+          <div class="drop-title"><span>📐 Referenz-3D-IFC (z. B. ..._3D.ifc)</span><span id="tagRef" style="color:var(--green)">Wählen</span></div>
+          <div id="infoRef" class="drop-info">Klicken oder Referenzmodell hierher ziehen (liefert Nullpunkt &amp; Grundriss)</div>
+          <input id="fileRef" type="file" accept=".ifc">
+        </div>
+        <button id="btnAutoAlign" class="primary" disabled>Nullpunkt automatisch an Referenz anpassen</button>
+      </div>
+
+      <!-- 2. Nullpunkt / Position -->
+      <div class="card">
+        <h2>2. Nullpunkt &amp; Höhe (IfcSite)</h2>
+        <div class="grid3">
+          <label class="field">Site X (<span class="uLbl">m</span>)
+            <input id="inX" type="number" step="0.001" value="0">
+          </label>
+          <label class="field">Site Y (<span class="uLbl">m</span>)
+            <input id="inY" type="number" step="0.001" value="0">
+          </label>
+          <label class="field">Site Z / Höhe (<span class="uLbl">m</span>)
+            <input id="inZ" type="number" step="0.001" value="0">
+          </label>
+        </div>
+        <div class="grid4">
+          <button type="button" onclick="nudgeZ(-1)">Z -1.0</button>
+          <button type="button" onclick="nudgeZ(-0.1)">Z -0.1</button>
+          <button type="button" onclick="nudgeZ(0.1)">Z +0.1</button>
+          <button type="button" onclick="nudgeZ(1)">Z +1.0</button>
+        </div>
+        <div class="grid4">
+          <button type="button" onclick="nudgeXY(-0.5,0)">X -0.5</button>
+          <button type="button" onclick="nudgeXY(0.5,0)">X +0.5</button>
+          <button type="button" onclick="nudgeXY(0,-0.5)">Y -0.5</button>
+          <button type="button" onclick="nudgeXY(0,0.5)">Y +0.5</button>
+        </div>
+      </div>
+
+      <!-- 3. Drehung -->
+      <div class="card">
+        <h2>3. Drehung um Z-Achse</h2>
+        <div class="row">
+          <input id="rngRot" type="range" min="-180" max="180" step="0.5" value="0">
+          <input id="inRot" type="number" step="0.5" value="0" style="width:86px">
+        </div>
+        <div class="grid4">
+          <button type="button" onclick="setRot(0)">0°</button>
+          <button type="button" onclick="setRot(90)">+90°</button>
+          <button type="button" onclick="setRot(180)">180°</button>
+          <button type="button" onclick="setRot(-90)">-90°</button>
+        </div>
+        <div class="grid2">
+          <button type="button" onclick="stepRot(-90)">⟲ -90°</button>
+          <button type="button" onclick="stepRot(90)">⟳ +90°</button>
+        </div>
+        <label class="chk">
+          <input id="chkPivotCenter" type="checkbox" checked>
+          <span>Um Modell-Mittelpunkt drehen (hält Leuchten über Grundriss)</span>
+        </label>
+      </div>
+
+      <!-- 4. Position & Drehung speichern / laden -->
+      <div class="card">
+        <h2>4. Verschiebung &amp; Drehung merken</h2>
+        <div class="grid2">
+          <label class="field">Profilname
+            <input id="inPresetName" type="text" placeholder="z. B. Halle Nord" value="Standard">
+          </label>
+          <label class="field">Gespeicherte Profile
+            <select id="selPreset"></select>
+          </label>
+        </div>
+        <div class="grid3">
+          <button type="button" class="primary" onclick="saveAlignmentPreset()">💾 Merken</button>
+          <button type="button" id="btnLoadPreset" onclick="loadSelectedPreset()">📂 Laden</button>
+          <button type="button" id="btnDelPreset" onclick="deleteSelectedPreset()">🗑 Löschen</button>
+        </div>
+        <div class="grid2">
+          <button type="button" onclick="exportPresetJSON()">⬇ Als JSON speichern</button>
+          <button type="button" onclick="document.getElementById('filePresetJson').click()">⬆ JSON laden</button>
+          <input id="filePresetJson" type="file" accept=".json,application/json">
+        </div>
+        <div id="presetSummary" class="hint">Noch kein Profil geladen. Änderungen werden zusätzlich automatisch als „Letzter Stand (Auto)“ gemerkt.</div>
+      </div>
+
+      <!-- 5. Speichern -->
+      <div class="card">
+        <h2>5. Export &amp; Status</h2>
+        <label class="field">Ausgabe-Dateiname
+          <input id="inOutName" type="text" value="aligned.ifc">
+        </label>
+        <button id="btnSave" class="save" disabled>💾 Angepasste IFC abspeichern</button>
+        <div id="statusBox" class="status-box">Bereit. Lade Ziel-IFC und optional das 3D-Referenzmodell.</div>
+      </div>
+    </div>
+
+    <!-- Vorschau (1 Fenster mit Umschalter) -->
+    <div class="views">
+      <div class="canvas-card">
+        <div class="canvas-head">
+          <div class="row">
+            <button type="button" id="btnModePlan" class="active" onclick="setViewMode('plan')">Draufsicht (X/Y)</button>
+            <button type="button" id="btnModeElev" onclick="setViewMode('elev')">Höhenprofil (X/Z)</button>
+            <button type="button" id="btnModeSide" onclick="setViewMode('side')">Seitenansicht (Y/Z)</button>
+            <span id="zStats" style="font-size:0.76rem; color:var(--muted); margin-left:4px;">–</span>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--green)"></i>3D-Referenzmodell (Kanten)</span>
+            <span><i class="dot" style="background:var(--orange)"></i>Ziel-Leuchten</span>
+            <span><i class="dot" style="background:#38bdf8"></i>Ziel-Räume / Nullpunkt</span>
+          </div>
+          <div class="row">
+            <button type="button" onclick="zoomBy(1.3)">+</button>
+            <button type="button" onclick="zoomBy(0.77)">-</button>
+            <button type="button" onclick="fitView()">Einpassen</button>
+          </div>
+        </div>
+        <canvas id="cvView"></canvas>
+        <div id="viewHint" class="hint">Draufsicht (X/Y in Metern): Ziehen = Ansicht verschieben • Shift+Ziehen / Rechtsklick = Zielmodell in X/Y verschieben • Mausrad / Pinch = Zoom</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const state = {
+  target: null,
+  ref: null,
+  origSite: { x: 0, y: 0, z: 0, angle: 0 },
+  cur: { x: 0, y: 0, z: 0, angle: 0 },
+  pivotLocal: { x: 0, y: 0 },
+  pendingPreset: null,
+  hasManualAlignment: false,
+  viewMode: "plan",
+  cams: {
+    plan: { cx: 0, cy: 0, scale: 8 },
+    elev: { cx: 0, cy: 0, scale: 8 },
+    side: { cx: 0, cy: 0, scale: 8 }
+  }
+};
+
+function log(msg) {
+  const box = document.getElementById("statusBox");
+  const line = document.createElement("div");
+  line.innerHTML = msg;
+  box.prepend(line);
+}
+
+function toggleWide() {
+  const lay = document.getElementById("mainLayout");
+  const isW = lay.classList.toggle("wide");
+  document.getElementById("btnWide").textContent = isW ? "◧ Steuerelemente zeigen" : "⛶ Vollbild-Vorschau";
+  setTimeout(() => drawAll(), 30);
+}
+
+function decodeLatin1(buf) { return new TextDecoder("iso-8859-1").decode(buf); }
+function encodeLatin1(str) {
+  const out = new Uint8Array(str.length);
+  for (let i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xff;
+  return out;
+}
+
+function splitArgs(s) {
+  const res = [];
+  let cur = "", depth = 0, inStr = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "'") {
+      cur += ch;
+      if (inStr && s[i + 1] === "'") { cur += "'"; i++; }
+      else inStr = !inStr;
+    } else if (!inStr) {
+      if (ch === "(") { depth++; cur += ch; }
+      else if (ch === ")") { depth--; cur += ch; }
+      else if (ch === "," && depth === 0) { res.push(cur.trim()); cur = ""; }
+      else cur += ch;
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.length || s.endsWith(",")) res.push(cur.trim());
+  return res;
+}
+
+function parseTupleFloats(str) {
+  const m = str && str.match(/\(\s*([^)]+)\s*\)/);
+  if (!m) return null;
+  return m[1].split(",").map(v => parseFloat(v.trim()));
+}
+
+function parseRefs(str) {
+  const m = str && str.match(/#\d+/g);
+  return m ? m.map(r => parseInt(r.slice(1), 10)) : [];
+}
+
+function parseRef(tok) {
+  if (!tok || tok === "$") return null;
+  const m = tok.match(/^#(\d+)$/);
+  return m ? parseInt(m[1], 10) : null;
+}
+
+function normAngleDeg(deg) {
+  let a = ((deg + 180) % 360 + 360) % 360 - 180;
+  return Math.round(a * 1000) / 1000;
+}
+
+// 4x4 Matrix Helfer (flach 16er Array, row-major)
+function matId() { return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]; }
+function matMul(a, b) {
+  const o = new Array(16);
+  for (let r = 0; r < 4; r++) {
+    const r4 = r * 4;
+    for (let c = 0; c < 4; c++) {
+      o[r4 + c] = a[r4]*b[c] + a[r4+1]*b[4+c] + a[r4+2]*b[8+c] + a[r4+3]*b[12+c];
+    }
+  }
+  return o;
+}
+function norm3(v) {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0]/l, v[1]/l, v[2]/l];
+}
+function cross3(a, b) {
+  return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+}
+function dot3(a, b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+function xformPt(m, p, scale = 1) {
+  return [
+    (m[0]*p[0] + m[1]*p[1] + m[2]*p[2] + m[3]) * scale,
+    (m[4]*p[0] + m[5]*p[1] + m[6]*p[2] + m[7]) * scale,
+    (m[8]*p[0] + m[9]*p[1] + m[10]*p[2] + m[11]) * scale
+  ];
+}
+
+// ---------- Vollstaendiger IFC Parser mit Kanten-Geometrie ----------
+function parseIFC(name, buf, isRef) {
+  const text = decodeLatin1(buf);
+  const lines = text.split(/\r?\n/);
+
+  let unitScale = 1.0;
+  const headSlice = lines.slice(0, 500).join("\n");
+  if (/\.MILLI\s*\.\s*,\s*\.METRE\./i.test(headSlice) || /\.MILLI\./i.test(headSlice)) {
+    unitScale = 0.001;
+  }
+
+  const ents = new Map();
+  const refCounts = new Map();
+  let maxId = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i].trim();
+    if (!ln.startsWith("#")) continue;
+    const eq = ln.indexOf("=");
+    if (eq < 2) continue;
+    const id = parseInt(ln.slice(1, eq), 10);
+    if (id > maxId) maxId = id;
+    const rest = ln.slice(eq + 1);
+    const open = rest.indexOf("(");
+    if (open < 0) continue;
+    const type = rest.slice(0, open).trim().toUpperCase();
+    const args = rest.slice(open + 1, rest.lastIndexOf(")"));
+    ents.set(id, { type, args });
+
+    if (!isRef) {
+      const refs = rest.match(/#(\d+)/g);
+      if (refs) {
+        for (const r of refs) {
+          const rid = parseInt(r.slice(1), 10);
+          refCounts.set(rid, (refCounts.get(rid) || 0) + 1);
+        }
+      }
+    }
+  }
+
+  const ptCache = new Map();
+  function getPt(id) {
+    if (!id) return [0, 0, 0];
+    if (ptCache.has(id)) return ptCache.get(id);
+    const e = ents.get(id);
+    if (!e || e.type !== "IFCCARTESIANPOINT") return [0, 0, 0];
+    const nums = parseTupleFloats(e.args);
+    const p = nums ? [nums[0] || 0, nums[1] || 0, nums[2] || 0] : [0, 0, 0];
+    ptCache.set(id, p);
+    return p;
+  }
+
+  function getDir(id, def) {
+    if (!id) return def;
+    const e = ents.get(id);
+    if (!e || e.type !== "IFCDIRECTION") return def;
+    const nums = parseTupleFloats(e.args);
+    return nums ? [nums[0] || 0, nums[1] || 0, nums[2] || 0] : def;
+  }
+
+  function getAxisMatrix(axId) {
+    if (!axId) return matId();
+    const e = ents.get(axId);
+    if (!e) return matId();
+    const a = splitArgs(e.args);
+    if (e.type === "IFCAXIS2PLACEMENT3D") {
+      const p = getPt(parseRef(a[0]));
+      const z = norm3(getDir(parseRef(a[1]), [0, 0, 1]));
+      let x = getDir(parseRef(a[2]), [1, 0, 0]);
+      // Orthogonalisieren
+      const d = dot3(x, z);
+      x = norm3([x[0] - d*z[0], x[1] - d*z[1], x[2] - d*z[2]]);
+      const y = norm3(cross3(z, x));
+      return [
+        x[0], y[0], z[0], p[0],
+        x[1], y[1], z[1], p[1],
+        x[2], y[2], z[2], p[2],
+        0,    0,    0,    1
+      ];
+    } else if (e.type === "IFCAXIS2PLACEMENT2D") {
+      const p = getPt(parseRef(a[0]));
+      const d = getDir(parseRef(a[1]), [1, 0]);
+      const l = Math.hypot(d[0], d[1]) || 1;
+      const c = d[0]/l, s = d[1]/l;
+      return [c, -s, 0, p[0], s, c, 0, p[1], 0, 0, 1, 0, 0, 0, 0, 1];
+    } else if (e.type === "IFCCARTESIANTRANSFORMATIONOPERATOR3D" || e.type === "IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM") {
+      const ax1 = getDir(parseRef(a[0]), [1, 0, 0]);
+      const ax2 = getDir(parseRef(a[1]), [0, 1, 0]);
+      const p = getPt(parseRef(a[2]));
+      const sc = a[3] && a[3] !== "$" ? parseFloat(a[3]) : 1;
+      const ax3 = getDir(parseRef(a[4]), norm3(cross3(ax1, ax2)));
+      const x = norm3(ax1), z = norm3(ax3), y = norm3(cross3(z, x));
+      return [
+        x[0]*sc, y[0]*sc, z[0]*sc, p[0],
+        x[1]*sc, y[1]*sc, z[1]*sc, p[1],
+        x[2]*sc, y[2]*sc, z[2]*sc, p[2],
+        0, 0, 0, 1
+      ];
+    }
+    return matId();
+  }
+
+  const placeCache = new Map();
+  function getWorldMatrix(pId, stopId) {
+    if (!pId || pId === stopId) return matId();
+    const key = stopId ? `${pId}:${stopId}` : `${pId}`;
+    if (placeCache.has(key)) return placeCache.get(key);
+    const e = ents.get(pId);
+    if (!e || e.type !== "IFCLOCALPLACEMENT") return matId();
+    const a = splitArgs(e.args);
+    const parentId = parseRef(a[0]);
+    const relId = parseRef(a[1]);
+    const loc = getAxisMatrix(relId);
+    const wm = parentId ? matMul(getWorldMatrix(parentId, stopId), loc) : loc;
+    placeCache.set(key, wm);
+    return wm;
+  }
+
+  // Site ermitteln
+  const sites = [];
+  for (const [id, e] of ents) {
+    if (e.type === "IFCSITE") {
+      const a = splitArgs(e.args);
+      sites.push({ id, name: (a[2] || "").replace(/^'|'$/g, ""), placeId: parseRef(a[5]) });
+    }
+  }
+  let chosenSite = sites[0] || null;
+  if (isRef && sites.length) {
+    const gnp = sites.find(s => s.name.toUpperCase() === "GNP");
+    if (gnp) chosenSite = gnp;
+  }
+
+  let siteInfo = {
+    siteId: chosenSite ? chosenSite.id : null,
+    placeId: chosenSite ? chosenSite.placeId : null,
+    axId: null, ptId: null, axisId: null, dirId: null,
+    x: 0, y: 0, z: 0, angle: 0
+  };
+
+  if (chosenSite && chosenSite.placeId) {
+    const pl = ents.get(chosenSite.placeId);
+    if (pl && pl.type === "IFCLOCALPLACEMENT") {
+      const pa = splitArgs(pl.args);
+      const axId = parseRef(pa[1]);
+      const ax = ents.get(axId);
+      if (ax && ax.type === "IFCAXIS2PLACEMENT3D") {
+        const aa = splitArgs(ax.args);
+        const ptId = parseRef(aa[0]), axisId = parseRef(aa[1]), dirId = parseRef(aa[2]);
+        const p = getPt(ptId);
+        const d = getDir(dirId, [1, 0, 0]);
+        siteInfo = {
+          siteId: chosenSite.id, placeId: chosenSite.placeId,
+          axId, ptId, axisId, dirId,
+          x: p[0], y: p[1], z: p[2],
+          angle: normAngleDeg(Math.atan2(d[1], d[0]) * 180 / Math.PI)
+        };
+      }
+    }
+  }
+
+  // Fallback Nullpunkt fuer Referenz-3D-IFC
+  if (isRef && Math.abs(siteInfo.x) <= 1000 && Math.abs(siteInfo.y) <= 1000) {
+    for (const [id, e] of ents) {
+      if (e.type === "IFCCARTESIANPOINT") {
+        const p = getPt(id);
+        if (Math.abs(p[0]) > 1000 || Math.abs(p[1]) > 1000) {
+          siteInfo.x = p[0]; siteInfo.y = p[1]; siteInfo.z = p[2];
+          break;
+        }
+      }
+    }
+  }
+
+  // Profil-Punkte (2D) fuer Extrusionen
+  const ptListCache = new Map();
+  function getPointList3D(id) {
+    if (ptListCache.has(id)) return ptListCache.get(id);
+    const e = ents.get(id);
+    if (!e) return [];
+    const pts = [];
+    const re = /\(\s*([0-9.eE+-]+)\s*,\s*([0-9.eE+-]+)(?:\s*,\s*([0-9.eE+-]+))?\s*\)/g;
+    let m;
+    while ((m = re.exec(e.args)) !== null) {
+      pts.push([parseFloat(m[1]), parseFloat(m[2]), m[3] !== undefined ? parseFloat(m[3]) : 0]);
+    }
+    ptListCache.set(id, pts);
+    return pts;
+  }
+
+  function getProfileLoop(profId) {
+    const e = ents.get(profId);
+    if (!e) return [];
+    const a = splitArgs(e.args);
+    if (e.type === "IFCRECTANGLEPROFILEDEF" || e.type === "IFCRECTANGLEHOLLOWPROFILEDEF") {
+      const posM = getAxisMatrix(parseRef(a[2]));
+      const dx = parseFloat(a[3]) / 2, dy = parseFloat(a[4]) / 2;
+      if (isNaN(dx) || isNaN(dy)) return [];
+      const raw = [[-dx, -dy, 0], [dx, -dy, 0], [dx, dy, 0], [-dx, dy, 0]];
+      return raw.map(p => xformPt(posM, p));
+    }
+    if (e.type === "IFCCIRCLEPROFILEDEF" || e.type === "IFCCIRCLEHOLLOWPROFILEDEF") {
+      const posM = getAxisMatrix(parseRef(a[2]));
+      const r = parseFloat(a[3]);
+      if (isNaN(r)) return [];
+      const raw = [];
+      for (let k = 0; k < 8; k++) {
+        const ang = (k * Math.PI) / 4;
+        raw.push([r * Math.cos(ang), r * Math.sin(ang), 0]);
+      }
+      return raw.map(p => xformPt(posM, p));
+    }
+    if (e.type === "IFCARBITRARYCLOSEDPROFILEDEF" || e.type === "IFCARBITRARYPROFILEDEFWITHVOIDS") {
+      return getCurvePts(parseRef(a[2]));
+    }
+    return [];
+  }
+
+  function getCurvePts(cId) {
+    const e = ents.get(cId);
+    if (!e) return [];
+    if (e.type === "IFCPOLYLINE") {
+      return parseRefs(e.args).map(getPt);
+    }
+    if (e.type === "IFCINDEXEDPOLYCURVE") {
+      const a = splitArgs(e.args);
+      const pts = getPointList3D(parseRef(a[0]));
+      return pts;
+    }
+    if (e.type === "IFCCOMPOSITECURVE") {
+      const out = [];
+      for (const segId of parseRefs(e.args)) {
+        const se = ents.get(segId);
+        if (se && se.type === "IFCCOMPOSITECURVESEGMENT") {
+          const sa = splitArgs(se.args);
+          getCurvePts(parseRef(sa[2])).forEach(p => out.push(p));
+        }
+      }
+      return out;
+    }
+    return [];
+  }
+
+  // Kanten aus beliebiger Repraesentation sammeln (in Modell-Koordinaten, noch ohne unitScale)
+  function collectItemEdges(itemId, mat, outEdges, budget) {
+    if (outEdges.length >= budget.max) return;
+    const e = ents.get(itemId);
+    if (!e) return;
+
+    if (e.type === "IFCMAPPEDITEM") {
+      const a = splitArgs(e.args);
+      const mapEnt = ents.get(parseRef(a[0]));
+      const xfM = getAxisMatrix(parseRef(a[1]));
+      if (mapEnt && mapEnt.type === "IFCREPRESENTATIONMAP") {
+        const ma = splitArgs(mapEnt.args);
+        const origM = getAxisMatrix(parseRef(ma[0]));
+        const subRep = ents.get(parseRef(ma[1]));
+        const combined = matMul(mat, matMul(xfM, origM));
+        if (subRep) {
+          for (const subId of parseRefs(subRep.args.split(",").slice(-1)[0] || subRep.args)) {
+            collectItemEdges(subId, combined, outEdges, budget);
+          }
+        }
+      }
+      return;
+    }
+
+    if (e.type === "IFCBOOLEANCLIPPINGRESULT" || e.type === "IFCBOOLEANRESULT") {
+      const a = splitArgs(e.args);
+      collectItemEdges(parseRef(a[1]), mat, outEdges, budget);
+      return;
+    }
+
+    if (e.type === "IFCEXTRUDEDAREASOLID") {
+      const a = splitArgs(e.args);
+      const loop = getProfileLoop(parseRef(a[0]));
+      if (loop.length < 2) return;
+      const posM = getAxisMatrix(parseRef(a[1]));
+      const dir = norm3(getDir(parseRef(a[2]), [0, 0, 1]));
+      const depth = parseFloat(a[3]) || 0;
+      const m = matMul(mat, posM);
+      const bot = loop.map(p => xformPt(m, p, unitScale));
+      const top = loop.map(p => xformPt(m, [p[0] + dir[0]*depth, p[1] + dir[1]*depth, p[2] + dir[2]*depth], unitScale));
+      for (let k = 0; k < bot.length; k++) {
+        const kn = (k + 1) % bot.length;
+        outEdges.push([bot[k][0], bot[k][1], bot[k][2], bot[kn][0], bot[kn][1], bot[kn][2]]);
+        if (depth > 0) {
+          outEdges.push([top[k][0], top[k][1], top[k][2], top[kn][0], top[kn][1], top[kn][2]]);
+          outEdges.push([bot[k][0], bot[k][1], bot[k][2], top[k][0], top[k][1], top[k][2]]);
+        }
+      }
+      return;
+    }
+
+    if (e.type === "IFCFACETEDBREP" || e.type === "IFCFACEBASEDSURFACEMODEL" || e.type === "IFCSHELLBASEDSURFACEMODEL") {
+      for (const setId of parseRefs(e.args)) {
+        const se = ents.get(setId);
+        if (!se) continue;
+        const faceIds = parseRefs(se.args);
+        const step = Math.max(1, Math.floor(faceIds.length / 40));
+        for (let fi = 0; fi < faceIds.length && outEdges.length < budget.max; fi += step) {
+          const fe = ents.get(faceIds[fi]);
+          if (!fe) continue;
+          for (const bId of parseRefs(fe.args)) {
+            const be = ents.get(bId);
+            if (!be) continue;
+            for (const loopId of parseRefs(be.args)) {
+              const le = ents.get(loopId);
+              if (!le || le.type !== "IFCPOLYLOOP") continue;
+              const lpts = parseRefs(le.args).map(pid => xformPt(mat, getPt(pid), unitScale));
+              for (let k = 0; k < lpts.length; k++) {
+                const kn = (k + 1) % lpts.length;
+                outEdges.push([lpts[k][0], lpts[k][1], lpts[k][2], lpts[kn][0], lpts[kn][1], lpts[kn][2]]);
+              }
+            }
+          }
+        }
+      }
+      return;
+    }
+
+    if (e.type === "IFCTRIANGULATEDFACESET") {
+      const mPts = e.args.match(/#(\d+)/);
+      if (!mPts) return;
+      const rawPts = getPointList3D(parseInt(mPts[1], 10));
+      if (!rawPts.length) return;
+      const idxOpen = e.args.lastIndexOf("((");
+      const idxClose = e.args.lastIndexOf("))");
+      if (idxOpen >= 0 && idxClose > idxOpen) {
+        const chunk = e.args.slice(idxOpen + 1, idxClose + 1);
+        const faceRe = /\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/g;
+        const tris = [];
+        let fm;
+        while ((fm = faceRe.exec(chunk)) !== null) {
+          tris.push([parseInt(fm[1], 10) - 1, parseInt(fm[2], 10) - 1, parseInt(fm[3], 10) - 1]);
+        }
+        const tStep = Math.max(1, Math.floor(tris.length / budget.perElem));
+        for (let ti = 0; ti < tris.length && outEdges.length < budget.max; ti += tStep) {
+          const [i0, i1, i2] = tris[ti];
+          if (!rawPts[i0] || !rawPts[i1] || !rawPts[i2]) continue;
+          const p0 = xformPt(mat, rawPts[i0], unitScale);
+          const p1 = xformPt(mat, rawPts[i1], unitScale);
+          const p2 = xformPt(mat, rawPts[i2], unitScale);
+          // Kuerzere Kanten oder Umriss zeichnen (alle 3 Kanten bei grossem Step)
+          outEdges.push([p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]]);
+          outEdges.push([p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]]);
+          outEdges.push([p2[0], p2[1], p2[2], p0[0], p0[1], p0[2]]);
+        }
+      }
+      return;
+    }
+
+    if (e.type === "IFCPOLYLINE" || e.type === "IFCINDEXEDPOLYCURVE") {
+      const cpts = getCurvePts(itemId).map(p => xformPt(mat, p, unitScale));
+      for (let k = 0; k < cpts.length - 1; k++) {
+        outEdges.push([cpts[k][0], cpts[k][1], cpts[k][2], cpts[k+1][0], cpts[k+1][1], cpts[k+1][2]]);
+      }
+    }
+  }
+
+  function collectProductEdges(placeId, repId, stopAtId, outEdges, budget) {
+    if (!repId || outEdges.length >= budget.max) return;
+    const rep = ents.get(repId);
+    if (!rep) return;
+    const wm = getWorldMatrix(placeId, stopAtId);
+    for (const srId of parseRefs(rep.args)) {
+      const sr = ents.get(srId);
+      if (!sr) continue;
+      // Box/BoundingBox ueberspringen, wenn echte Geometrie daneben existiert
+      const sArgs = splitArgs(sr.args);
+      if (sArgs[1] && sArgs[1].includes("'Box'")) continue;
+      for (const itmId of parseRefs(sArgs[sArgs.length - 1] || sr.args)) {
+        collectItemEdges(itmId, wm, outEdges, budget);
+      }
+    }
+  }
+
+  const archTypes = new Set([
+    "IFCWALL", "IFCWALLSTANDARDCASE", "IFCSLAB", "IFCBEAM", "IFCCOLUMN",
+    "IFCFOOTING", "IFCBUILDINGELEMENTPROXY", "IFCSTAIR", "IFCROOF",
+    "IFCMEMBER", "IFCPLATE", "IFCDOOR", "IFCWINDOW", "IFCRAILING", "IFCCURTAINWALL"
+  ]);
+
+  if (!isRef) {
+    const stopId = siteInfo.placeId;
+    const localFixtures = [];
+    const localFixEdges = [];
+    const localRoomEdges = [];
+    const budgetFix = { max: 8000, perElem: 30 };
+    const budgetRoom = { max: 8000, perElem: 30 };
+
+    for (const [, e] of ents) {
+      if (e.type === "IFCFLOWTERMINAL" || e.type === "IFCLIGHTFIXTURE" || e.type === "IFCFURNISHINGELEMENT") {
+        const a = splitArgs(e.args);
+        const plId = parseRef(a[5]), repId = parseRef(a[6]);
+        if (plId) {
+          const wm = getWorldMatrix(plId, stopId);
+          localFixtures.push({
+            x: wm[3] * unitScale, y: wm[7] * unitScale, z: wm[11] * unitScale,
+            rx: wm[0], ry: wm[4]
+          });
+          collectProductEdges(plId, repId, stopId, localFixEdges, budgetFix);
+        }
+      } else if (e.type === "IFCSPACE" || archTypes.has(e.type)) {
+        const a = splitArgs(e.args);
+        const plId = parseRef(a[5]), repId = parseRef(a[6]);
+        if (plId && repId) collectProductEdges(plId, repId, stopId, localRoomEdges, budgetRoom);
+      }
+    }
+    return {
+      name, text, unitScale, maxId, refCounts,
+      site: siteInfo, localFixtures, localFixEdges, localRoomEdges
+    };
+  } else {
+    const worldEdges = [];
+    const worldPts = [];
+    const budget = { max: 18000, perElem: 12 };
+
+    for (const [, e] of ents) {
+      if (archTypes.has(e.type) || e.type === "IFCSPACE") {
+        const a = splitArgs(e.args);
+        const plId = parseRef(a[5]), repId = parseRef(a[6]);
+        if (plId) {
+          const wm = getWorldMatrix(plId, null);
+          worldPts.push({ x: wm[3] * unitScale, y: wm[7] * unitScale, z: wm[11] * unitScale });
+          if (repId) collectProductEdges(plId, repId, null, worldEdges, budget);
+        }
+      }
+    }
+    return { name, unitScale, site: siteInfo, worldEdges, worldPts };
+  }
+}
+
+// ---------- Transformation & Vorschau ----------
+function getTargetWorld() {
+  if (!state.target) return { fixtures: [], fixEdges: [], roomEdges: [] };
+  const s = state.target.unitScale;
+  const sx = state.cur.x * s, sy = state.cur.y * s, sz = state.cur.z * s;
+  const rad = state.cur.angle * Math.PI / 180;
+  const c = Math.cos(rad), sn = Math.sin(rad);
+  const xf = (x, y, z) => [sx + c * x - sn * y, sy + sn * x + c * y, sz + z];
+
+  const fixtures = state.target.localFixtures.map(p => {
+    const [wx, wy, wz] = xf(p.x, p.y, p.z);
+    return { x: wx, y: wy, z: wz, rx: c * p.rx - sn * p.ry, ry: sn * p.rx + c * p.ry };
+  });
+  const mapEdges = arr => arr.map(e => {
+    const [x1, y1, z1] = xf(e[0], e[1], e[2]);
+    const [x2, y2, z2] = xf(e[3], e[4], e[5]);
+    return [x1, y1, z1, x2, y2, z2];
+  });
+  return {
+    fixtures,
+    fixEdges: mapEdges(state.target.localFixEdges),
+    roomEdges: mapEdges(state.target.localRoomEdges)
+  };
+}
+
+function syncInputsFromState() {
+  document.getElementById("inX").value = state.cur.x.toFixed(4);
+  document.getElementById("inY").value = state.cur.y.toFixed(4);
+  document.getElementById("inZ").value = state.cur.z.toFixed(4);
+  const a = normAngleDeg(state.cur.angle);
+  document.getElementById("inRot").value = a;
+  document.getElementById("rngRot").value = Math.max(-180, Math.min(180, a));
+  const u = (state.target && state.target.unitScale === 0.001) ? "mm" : "m";
+  document.querySelectorAll(".uLbl").forEach(el => el.textContent = u);
+}
+
+function applyAngleWithPivot(newAngle) {
+  newAngle = normAngleDeg(newAngle);
+  if (state.target && document.getElementById("chkPivotCenter").checked) {
+    const s = state.target.unitScale;
+    const px = state.pivotLocal.x, py = state.pivotLocal.y;
+    const oldRad = state.cur.angle * Math.PI / 180;
+    const newRad = newAngle * Math.PI / 180;
+    const worldPx = state.cur.x * s + Math.cos(oldRad) * px - Math.sin(oldRad) * py;
+    const worldPy = state.cur.y * s + Math.sin(oldRad) * px + Math.cos(oldRad) * py;
+    state.cur.x = (worldPx - (Math.cos(newRad) * px - Math.sin(newRad) * py)) / s;
+    state.cur.y = (worldPy - (Math.sin(newRad) * px + Math.cos(newRad) * py)) / s;
+  }
+  state.cur.angle = newAngle;
+  markAlignmentChanged();
+  syncInputsFromState();
+  drawAll();
+}
+
+function setRot(deg) { applyAngleWithPivot(deg); }
+function stepRot(delta) { applyAngleWithPivot(state.cur.angle + delta); }
+
+function nudgeZ(deltaMeters) {
+  if (!state.target) return;
+  state.cur.z += deltaMeters / state.target.unitScale;
+  markAlignmentChanged();
+  syncInputsFromState();
+  drawAll();
+}
+
+function nudgeXY(dxMeters, dyMeters) {
+  if (!state.target) return;
+  state.cur.x += dxMeters / state.target.unitScale;
+  state.cur.y += dyMeters / state.target.unitScale;
+  markAlignmentChanged();
+  syncInputsFromState();
+  drawAll();
+}
+
+function autoAlignToRef() {
+  if (!state.target || !state.ref) return;
+  const r = state.ref.site;
+  const rs = state.ref.unitScale, ts = state.target.unitScale;
+  state.cur.x = (r.x * rs) / ts;
+  state.cur.y = (r.y * rs) / ts;
+  state.cur.z = (r.z * rs) / ts;
+  state.cur.angle = r.angle || 0;
+  state.hasManualAlignment = false;
+  saveAutoPreset();
+  syncInputsFromState();
+  fitView(true);
+  log(`✓ Nullpunkt automatisch übernommen: <b>X=${state.cur.x.toFixed(3)}, Y=${state.cur.y.toFixed(3)}, Z=${state.cur.z.toFixed(3)}</b> (Winkel ${state.cur.angle}°)`);
+}
+
+function setViewMode(mode) {
+  state.viewMode = mode;
+  document.getElementById("btnModePlan").classList.toggle("active", mode === "plan");
+  document.getElementById("btnModeElev").classList.toggle("active", mode === "elev");
+  document.getElementById("btnModeSide").classList.toggle("active", mode === "side");
+  const hints = {
+    plan: "Draufsicht (X/Y in Metern): Ziehen = Ansicht verschieben • Shift+Ziehen / Rechtsklick = Zielmodell in X/Y verschieben • Mausrad / Pinch = Zoom",
+    elev: "Höhenprofil (X/Z in Metern): Ziehen = Ansicht verschieben • Shift+Ziehen / Rechtsklick = Zielmodell in X/Z (Höhe) verschieben • Mausrad / Pinch = Zoom",
+    side: "Seitenansicht (Y/Z in Metern): Ziehen = Ansicht verschieben • Shift+Ziehen / Rechtsklick = Zielmodell in Y/Z (Höhe) verschieben • Mausrad / Pinch = Zoom"
+  };
+  document.getElementById("viewHint").textContent = hints[mode];
+  drawAll();
+}
+
+function projEdge(e, mode) {
+  if (mode === "plan") return [e[0], e[1], e[3], e[4]];
+  if (mode === "elev") return [e[0], e[2], e[3], e[5]];
+  return [e[1], e[2], e[4], e[5]];
+}
+function projPt(p, mode) {
+  if (mode === "plan") return [p.x, p.y];
+  if (mode === "elev") return [p.x, p.z];
+  return [p.y, p.z];
+}
+
+// ---------- Canvas Rendering ----------
+function _fitCamFor(mode) {
+  let minH = Infinity, maxH = -Infinity, minV = Infinity, maxV = -Infinity;
+  const addHV = (h, v) => {
+    if (h < minH) minH = h; if (h > maxH) maxH = h;
+    if (v < minV) minV = v; if (v > maxV) maxV = v;
+  };
+  if (state.ref) {
+    if (state.ref.worldEdges.length) {
+      for (const e of state.ref.worldEdges) {
+        const [h1, v1, h2, v2] = projEdge(e, mode);
+        addHV(h1, v1); addHV(h2, v2);
+      }
+    } else {
+      for (const p of state.ref.worldPts) addHV(...projPt(p, mode));
+    }
+  }
+  const tw = getTargetWorld();
+  for (const p of tw.fixtures) addHV(...projPt(p, mode));
+  for (const e of tw.roomEdges) {
+    const [h1, v1, h2, v2] = projEdge(e, mode);
+    addHV(h1, v1); addHV(h2, v2);
+  }
+  if (!isFinite(minH) && state.target) {
+    const s = state.target.unitScale;
+    addHV(...projPt({ x: state.cur.x * s, y: state.cur.y * s, z: state.cur.z * s }, mode));
+  }
+  if (!isFinite(minH)) return;
+
+  const cv = document.getElementById("cvView");
+  const w = cv.clientWidth || 600, h = cv.clientHeight || 460;
+  const spanH = Math.max(4, maxH - minH);
+  const spanV = Math.max(mode === "plan" ? 4 : 2, maxV - minV);
+  state.cams[mode].cx = (minH + maxH) / 2;
+  state.cams[mode].cy = (minV + maxV) / 2;
+  state.cams[mode].scale = Math.min((w * 0.84) / spanH, (h * 0.84) / spanV);
+}
+
+function fitView(both = false) {
+  if (both) { _fitCamFor("plan"); _fitCamFor("elev"); _fitCamFor("side"); }
+  else _fitCamFor(state.viewMode);
+  drawAll();
+}
+
+function zoomBy(factor) {
+  const cam = state.cams[state.viewMode];
+  cam.scale = Math.max(0.05, Math.min(2000, cam.scale * factor));
+  drawAll();
+}
+
+function drawEdgeList(ctx, edges, mode, toScreen, stroke, lw) {
+  if (!edges.length) return;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  for (let i = 0; i < edges.length; i++) {
+    const [h1, v1, h2, v2] = projEdge(edges[i], mode);
+    const [x1, y1] = toScreen(h1, v1);
+    const [x2, y2] = toScreen(h2, v2);
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+  }
+  ctx.stroke();
+}
+
+function drawAll() {
+  const cv = document.getElementById("cvView");
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  const mode = state.viewMode;
+  const isPlan = (mode === "plan");
+  const cam = state.cams[mode];
+  const toScreen = (wx, wy) => [
+    w / 2 + (wx - cam.cx) * cam.scale,
+    h / 2 - (wy - cam.cy) * cam.scale
+  ];
+
+  // Dynamisches metrisches Raster
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1;
+  const step = Math.pow(10, Math.floor(Math.log10(80 / cam.scale)));
+  const gx0 = Math.floor((cam.cx - w / (2 * cam.scale)) / step) * step;
+  const gx1 = Math.ceil((cam.cx + w / (2 * cam.scale)) / step) * step;
+  const gy0 = Math.floor((cam.cy - h / (2 * cam.scale)) / step) * step;
+  const gy1 = Math.ceil((cam.cy + h / (2 * cam.scale)) / step) * step;
+  ctx.beginPath();
+  for (let x = gx0; x <= gx1; x += step) {
+    const [sx] = toScreen(x, 0); ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
+  }
+  for (let y = gy0; y <= gy1; y += step) {
+    const [, sy] = toScreen(0, y); ctx.moveTo(0, sy); ctx.lineTo(w, sy);
+  }
+  ctx.stroke();
+
+  if (!isPlan) {
+    ctx.fillStyle = "#64748b"; ctx.font = "11px sans-serif";
+    for (let z = gy0; z <= gy1; z += step) {
+      const [, sy] = toScreen(0, z);
+      if (sy > 14 && sy < h - 14) ctx.fillText(z.toFixed(step < 1 ? 1 : 0) + " m", 6, sy - 3);
+    }
+  }
+
+  // 1. Referenzmodell: echte Kanten (gruen) + Fallback-Punkte
+  if (state.ref) {
+    drawEdgeList(ctx, state.ref.worldEdges, mode, toScreen, "rgba(34, 197, 94, 0.52)", 1);
+    if (!state.ref.worldEdges.length) {
+      ctx.fillStyle = "rgba(34, 197, 94, 0.65)";
+      for (const p of state.ref.worldPts) {
+        const [ph, pv] = projPt(p, mode);
+        const [sx, sy] = toScreen(ph, pv);
+        ctx.fillRect(sx - 2, sy - 2, 4, 4);
+      }
+    }
+    const rs = state.ref.unitScale;
+    const [rh, rv] = projPt({ x: state.ref.site.x * rs, y: state.ref.site.y * rs, z: state.ref.site.z * rs }, mode);
+    const [rx, ry] = toScreen(rh, rv);
+    ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // 2. Zielmodell: Raeume (hellblau gestrichelt), Leuchten-Geometrie & Marker (orange)
+  const tw = getTargetWorld();
+  if (tw.roomEdges.length) {
+    ctx.setLineDash([4, 4]);
+    drawEdgeList(ctx, tw.roomEdges, mode, toScreen, "rgba(56, 189, 248, 0.45)", 1);
+    ctx.setLineDash([]);
+  }
+  drawEdgeList(ctx, tw.fixEdges, mode, toScreen, "#fbbf24", 1.6);
+
+  if (tw.fixtures.length) {
+    ctx.fillStyle = "#f59e0b";
+    ctx.strokeStyle = "#fef3c7";
+    ctx.lineWidth = 1.3;
+    for (const f of tw.fixtures) {
+      const [fh, fv] = projPt(f, mode);
+      const [sx, sy] = toScreen(fh, fv);
+      ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+      if (isPlan) {
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + f.rx * 9, sy - f.ry * 9); ctx.stroke();
+      }
+    }
+  }
+
+  // Site-Nullpunkt (Blau)
+  if (state.target) {
+    const ts = state.target.unitScale;
+    const [oh, ov] = projPt({ x: state.cur.x * ts, y: state.cur.y * ts, z: state.cur.z * ts }, mode);
+    const [ox, oy] = toScreen(oh, ov);
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox - 10, oy); ctx.lineTo(ox + 10, oy);
+    ctx.moveTo(ox, oy - 10); ctx.lineTo(ox, oy + 10);
+    ctx.stroke();
+  }
+
+  const stats = document.getElementById("zStats");
+  if (tw.fixtures.length) {
+    let tMin = Infinity, tMax = -Infinity;
+    tw.fixtures.forEach(p => { if (p.z < tMin) tMin = p.z; if (p.z > tMax) tMax = p.z; });
+    stats.textContent = `Leuchten-Z: ${tMin.toFixed(2)} m .. ${tMax.toFixed(2)} m`;
+  } else if (state.ref && state.ref.worldPts.length) {
+    let rMin = Infinity, rMax = -Infinity;
+    state.ref.worldPts.forEach(p => { if (p.z < rMin) rMin = p.z; if (p.z > rMax) rMax = p.z; });
+    stats.textContent = `Referenz-Z: ${rMin.toFixed(2)} m .. ${rMax.toFixed(2)} m`;
+  } else {
+    stats.textContent = "–";
+  }
+
+  ctx.fillStyle = "#94a3b8"; ctx.font = "11px sans-serif";
+  const lbl = mode === "plan" ? "Draufsicht X/Y" : (mode === "elev" ? "Höhenprofil X/Z" : "Seitenansicht Y/Z");
+  ctx.fillText(`${lbl} • Raster: ${step} m • Winkel: ${state.cur.angle.toFixed(1)}°`, 10, h - 10);
+}
+
+// ---------- IFC Export ----------
+function exportModifiedIFC() {
+  if (!state.target) return;
+  const t = state.target;
+  if (!t.site.axId) {
+    alert("IfcSite-Platzierung konnte in dieser IFC-Datei nicht gefunden werden.");
+    return;
+  }
+  const lines = t.text.split(/\r?\n/);
+  const eol = t.text.includes("\r\n") ? "\r\n" : "\n";
+  let nextId = t.maxId + 1;
+
+  const newX = state.cur.x.toFixed(6);
+  const newY = state.cur.y.toFixed(6);
+  const newZ = state.cur.z.toFixed(6);
+  const rad = state.cur.angle * Math.PI / 180;
+  const fmtDir = v => {
+    let s = Number(v).toFixed(10).replace(/0+$/, "");
+    if (s === "-0." || s === "-0") s = "0.";
+    return s;
+  };
+  const dx = fmtDir(Math.cos(rad)), dy = fmtDir(Math.sin(rad));
+
+  let ptId = t.site.ptId, dirId = t.site.dirId, axisId = t.site.axisId;
+  const extraLines = [];
+  const replaceEntity = (id, newLine) => {
+    const rx = new RegExp(`^\\s*#${id}\\s*=`);
+    for (let i = 0; i < lines.length; i++) {
+      if (rx.test(lines[i])) { lines[i] = newLine; return true; }
+    }
+    return false;
+  };
+
+  if (!ptId || (t.refCounts.get(ptId) || 0) > 1) {
+    ptId = nextId++;
+    extraLines.push(`#${ptId}=IFCCARTESIANPOINT((${newX},${newY},${newZ}));`);
+  } else {
+    replaceEntity(ptId, `#${ptId}=IFCCARTESIANPOINT((${newX},${newY},${newZ}));`);
+  }
+
+  if (!dirId || (t.refCounts.get(dirId) || 0) > 1) {
+    dirId = nextId++;
+    extraLines.push(`#${dirId}=IFCDIRECTION((${dx},${dy},0.));`);
+  } else {
+    replaceEntity(dirId, `#${dirId}=IFCDIRECTION((${dx},${dy},0.));`);
+  }
+
+  if (!axisId) {
+    axisId = nextId++;
+    extraLines.push(`#${axisId}=IFCDIRECTION((0.,0.,1.));`);
+  }
+
+  replaceEntity(t.site.axId, `#${t.site.axId}=IFCAXIS2PLACEMENT3D(#${ptId},#${axisId},#${dirId});`);
+
+  if (extraLines.length) {
+    let dataEnd = -1;
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (lines[i].trim().toUpperCase().startsWith("ENDSEC;")) { dataEnd = i; break; }
+    }
+    if (dataEnd > 0) lines.splice(dataEnd, 0, ...extraLines);
+  }
+
+  const outBytes = encodeLatin1(lines.join(eol));
+  const blob = new Blob([outBytes], { type: "application/octet-stream" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = document.getElementById("inOutName").value.trim() || "aligned.ifc";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  log(`💾 Gespeichert: <b>${a.download}</b> (X=${newX}, Y=${newY}, Z=${newZ}, Winkel=${state.cur.angle}°)`);
+}
+
+// ---------- Profile speichern & laden ----------
+const PRESET_STORAGE_KEY = "ifc_aligner_presets_v1";
+const AUTO_PRESET_NAME = "__auto_last__";
+let memPresetStore = null;
+
+function readPresetStore() {
+  if (memPresetStore) return memPresetStore;
+  try {
+    if (typeof localStorage !== "undefined") {
+      const raw = localStorage.getItem(PRESET_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") { memPresetStore = parsed; return memPresetStore; }
+      }
+    }
+  } catch (e) {}
+  memPresetStore = {};
+  return memPresetStore;
+}
+
+function writePresetStore(store) {
+  memPresetStore = store;
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(store));
+  } catch (e) {}
+}
+
+function buildPresetPayload(name) {
+  const ts = state.target ? state.target.unitScale : 1;
+  const xM = state.cur.x * ts;
+  const yM = state.cur.y * ts;
+  const zM = state.cur.z * ts;
+  const origTs = state.target ? state.target.unitScale : 1;
+  return {
+    version: 1,
+    name: name || "Standard",
+    savedAt: new Date().toISOString(),
+    xM,
+    yM,
+    zM,
+    dxOrigM: (state.cur.x - state.origSite.x) * origTs,
+    dyOrigM: (state.cur.y - state.origSite.y) * origTs,
+    dzOrigM: (state.cur.z - state.origSite.z) * origTs,
+    angle: normAngleDeg(state.cur.angle),
+    pivotCenter: !!document.getElementById("chkPivotCenter").checked,
+    targetName: state.target ? state.target.name : null,
+    outName: document.getElementById("inOutName").value.trim() || null
+  };
+}
+
+function saveAutoPreset() {
+  if (!state.target && state.cur.x === 0 && state.cur.y === 0 && state.cur.z === 0 && state.cur.angle === 0) return;
+  const store = readPresetStore();
+  store[AUTO_PRESET_NAME] = buildPresetPayload("Letzter Stand (Auto)");
+  writePresetStore(store);
+  refreshPresetSelect(null);
+}
+
+function markAlignmentChanged() {
+  state.hasManualAlignment = true;
+  saveAutoPreset();
+}
+
+function refreshPresetSelect(preferredKey) {
+  const sel = document.getElementById("selPreset");
+  if (!sel) return;
+  const prev = preferredKey !== undefined ? preferredKey : sel.value;
+  const store = readPresetStore();
+  const keys = Object.keys(store).sort((a, b) => {
+    if (a === AUTO_PRESET_NAME) return -1;
+    if (b === AUTO_PRESET_NAME) return 1;
+    return (store[b].savedAt || "").localeCompare(store[a].savedAt || "");
+  });
+  sel.innerHTML = "";
+  if (!keys.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "– Noch nichts gespeichert –";
+    sel.appendChild(opt);
+    document.getElementById("btnLoadPreset").disabled = true;
+    document.getElementById("btnDelPreset").disabled = true;
+    return;
+  }
+  for (const k of keys) {
+    const p = store[k];
+    const opt = document.createElement("option");
+    opt.value = k;
+    const label = k === AUTO_PRESET_NAME ? "⏱ Letzter Stand (Auto)" : p.name;
+    opt.textContent = `${label} (${Number(p.xM).toFixed(1)}, ${Number(p.yM).toFixed(1)}, Z=${Number(p.zM).toFixed(2)}m, ${Number(p.angle).toFixed(1)}°)`;
+    sel.appendChild(opt);
+  }
+  if (prev && store[prev]) sel.value = prev;
+  else sel.value = keys[0];
+  document.getElementById("btnLoadPreset").disabled = false;
+  document.getElementById("btnDelPreset").disabled = false;
+}
+
+function applyPresetData(p, sourceLabel = "Profil") {
+  if (!p || !isFinite(Number(p.xM)) || !isFinite(Number(p.yM)) || !isFinite(Number(p.zM)) || !isFinite(Number(p.angle))) {
+    alert("Ungültiges Profilformat.");
+    return false;
+  }
+  const xM = Number(p.xM), yM = Number(p.yM), zM = Number(p.zM), angle = normAngleDeg(Number(p.angle));
+  if (typeof p.pivotCenter === "boolean") document.getElementById("chkPivotCenter").checked = p.pivotCenter;
+  if (p.name && p.name !== "Letzter Stand (Auto)") document.getElementById("inPresetName").value = p.name;
+
+  state.hasManualAlignment = true;
+  if (!state.target) {
+    state.pendingPreset = { ...p, xM, yM, zM, angle };
+    state.cur.x = xM;
+    state.cur.y = yM;
+    state.cur.z = zM;
+    state.cur.angle = angle;
+    syncInputsFromState();
+    document.getElementById("presetSummary").textContent =
+      `${sourceLabel} „${p.name || "Standard"}“ vorgemerkt – wird beim Laden der Ziel-IFC direkt angewendet.`;
+    log(`📂 ${sourceLabel} vorgemerkt: <b>X=${xM.toFixed(3)} m, Y=${yM.toFixed(3)} m, Z=${zM.toFixed(3)} m, Winkel=${angle}°</b>`);
+    return true;
+  }
+
+  state.pendingPreset = null;
+  const ts = state.target.unitScale;
+  state.cur.x = xM / ts;
+  state.cur.y = yM / ts;
+  state.cur.z = zM / ts;
+  state.cur.angle = angle;
+  syncInputsFromState();
+  fitView(true);
+  document.getElementById("presetSummary").textContent =
+    `Aktiv: ${sourceLabel} „${p.name || "Standard"}“ (X=${xM.toFixed(3)} m, Y=${yM.toFixed(3)} m, Z=${zM.toFixed(3)} m, ${angle}°)`;
+  log(`📂 ${sourceLabel} geladen: <b>${p.name || "Standard"}</b> (X=${state.cur.x.toFixed(3)}, Y=${state.cur.y.toFixed(3)}, Z=${state.cur.z.toFixed(3)}, Winkel=${angle}°)`);
+  return true;
+}
+
+function saveAlignmentPreset() {
+  const rawName = (document.getElementById("inPresetName").value || "").trim() || "Standard";
+  const key = rawName === AUTO_PRESET_NAME ? "Standard" : rawName;
+  const payload = buildPresetPayload(key);
+  const store = readPresetStore();
+  store[key] = payload;
+  store[AUTO_PRESET_NAME] = { ...payload, name: "Letzter Stand (Auto)" };
+  writePresetStore(store);
+  refreshPresetSelect(key);
+  document.getElementById("presetSummary").textContent =
+    `Gespeichert: „${key}“ (X=${payload.xM.toFixed(3)} m, Y=${payload.yM.toFixed(3)} m, Z=${payload.zM.toFixed(3)} m, ${payload.angle}°)`;
+  log(`💾 Verschiebung &amp; Drehung gemerkt als <b>${key}</b>.`);
+  return payload;
+}
+
+function loadSelectedPreset() {
+  const key = document.getElementById("selPreset").value;
+  if (!key) return false;
+  const store = readPresetStore();
+  if (!store[key]) return false;
+  return applyPresetData(store[key], "Profil");
+}
+
+function deleteSelectedPreset() {
+  const sel = document.getElementById("selPreset");
+  const key = sel.value;
+  if (!key) return;
+  const store = readPresetStore();
+  delete store[key];
+  writePresetStore(store);
+  refreshPresetSelect();
+  document.getElementById("presetSummary").textContent = "Gespeichertes Profil entfernt.";
+  log(`🗑 Profil gelöscht: <b>${key === AUTO_PRESET_NAME ? "Letzter Stand (Auto)" : key}</b>`);
+}
+
+function exportPresetJSON() {
+  const rawName = (document.getElementById("inPresetName").value || "").trim() || "ausrichtung";
+  const payload = saveAlignmentPreset();
+  const safeSlug = rawName.replace(/[^a-zA-Z0-9._-]+/g, "_");
+  const fileName = `${safeSlug}_align.json`;
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  log(`⬇ Profil als JSON gespeichert: <b>${fileName}</b>`);
+  return fileName;
+}
+
+async function handlePresetJsonFile(file) {
+  const txt = await file.text();
+  const data = JSON.parse(txt);
+  const name = (data.name && String(data.name).trim()) || file.name.replace(/\.json$/i, "");
+  data.name = name;
+  const store = readPresetStore();
+  store[name] = data;
+  writePresetStore(store);
+  refreshPresetSelect(name);
+  applyPresetData(data, "JSON-Datei");
+}
+
+// ---------- Datei-Handler & Interaktion ----------
+async function handleTargetFile(file) {
+  const buf = await file.arrayBuffer();
+  const parsed = parseIFC(file.name, buf, false);
+  state.target = parsed;
+  state.origSite = { ...parsed.site };
+  state.cur = { x: parsed.site.x, y: parsed.site.y, z: parsed.site.z, angle: parsed.site.angle };
+
+  if (parsed.localFixtures.length) {
+    let sx = 0, sy = 0;
+    for (const f of parsed.localFixtures) { sx += f.x; sy += f.y; }
+    state.pivotLocal = { x: sx / parsed.localFixtures.length, y: sy / parsed.localFixtures.length };
+  } else {
+    state.pivotLocal = { x: 0, y: 0 };
+  }
+
+  document.getElementById("infoTarget").textContent =
+    `${file.name} • Einheit: ${parsed.unitScale === 0.001 ? "mm" : "m"} • ${parsed.localFixtures.length} Leuchten / ${parsed.localFixEdges.length} Kanten`;
+  document.getElementById("tagTarget").textContent = "Geladen ✓";
+  document.getElementById("inOutName").value = file.name.replace(/\.ifc$/i, "") + "_aligned.ifc";
+  const stem = file.name.replace(/\.ifc$/i, "");
+  const pNameEl = document.getElementById("inPresetName");
+  if (!pNameEl.value.trim() || pNameEl.value === "Standard") pNameEl.value = stem;
+  document.getElementById("btnSave").disabled = false;
+  document.getElementById("btnAutoAlign").disabled = !state.ref;
+
+  if (state.pendingPreset) {
+    applyPresetData(state.pendingPreset, "Vorgemerktes Profil");
+  } else if (state.ref) {
+    autoAlignToRef();
+  } else {
+    state.hasManualAlignment = false;
+    syncInputsFromState();
+    fitView(true);
+  }
+  log(`🎯 Ziel-IFC geladen: <b>${file.name}</b> (${parsed.localFixtures.length} Objekte, ${parsed.localFixEdges.length} Leuchten-Kanten, ${parsed.localRoomEdges.length} Raum-Kanten)`);
+}
+
+async function handleRefFile(file) {
+  const buf = await file.arrayBuffer();
+  const parsed = parseIFC(file.name, buf, true);
+  state.ref = parsed;
+  document.getElementById("dropRef").classList.add("ok-ref");
+  document.getElementById("infoRef").textContent =
+    `${file.name} • Einheit: ${parsed.unitScale === 0.001 ? "mm" : "m"} • ${parsed.worldEdges.length} Kanten`;
+  document.getElementById("tagRef").textContent = "Geladen ✓";
+  document.getElementById("btnAutoAlign").disabled = !state.target;
+
+  if (state.target && !state.hasManualAlignment) autoAlignToRef();
+  else fitView(true);
+  log(`📐 Referenz-IFC geladen: <b>${file.name}</b> (${parsed.worldEdges.length} Geometrie-Kanten, Site=${parsed.site.x.toFixed(1)}, ${parsed.site.y.toFixed(1)}, ${parsed.site.z.toFixed(1)})`);
+}
+
+function wireDrop(elId, inputId, cb) {
+  const el = document.getElementById(elId);
+  const inp = document.getElementById(inputId);
+  inp.addEventListener("change", e => { if (e.target.files[0]) cb(e.target.files[0]); });
+  el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("drag"); });
+  el.addEventListener("dragleave", () => el.classList.remove("drag"));
+  el.addEventListener("drop", e => {
+    e.preventDefault(); el.classList.remove("drag");
+    if (e.dataTransfer.files[0]) cb(e.dataTransfer.files[0]);
+  });
+}
+
+wireDrop("dropTarget", "fileTarget", handleTargetFile);
+wireDrop("dropRef", "fileRef", handleRefFile);
+
+document.getElementById("btnAutoAlign").addEventListener("click", autoAlignToRef);
+document.getElementById("btnSave").addEventListener("click", exportModifiedIFC);
+
+["inX", "inY", "inZ"].forEach((id, idx) => {
+  document.getElementById(id).addEventListener("input", e => {
+    const v = parseFloat(e.target.value);
+    if (isNaN(v)) return;
+    if (idx === 0) state.cur.x = v;
+    if (idx === 1) state.cur.y = v;
+    if (idx === 2) state.cur.z = v;
+    markAlignmentChanged();
+    drawAll();
+  });
+});
+
+document.getElementById("filePresetJson").addEventListener("change", e => {
+  if (e.target.files[0]) handlePresetJsonFile(e.target.files[0]).catch(err => alert("JSON-Fehler: " + err.message));
+  e.target.value = "";
+});
+
+document.getElementById("rngRot").addEventListener("input", e => applyAngleWithPivot(parseFloat(e.target.value)));
+document.getElementById("inRot").addEventListener("change", e => {
+  const v = parseFloat(e.target.value);
+  if (!isNaN(v)) applyAngleWithPivot(v);
+});
+
+const cvView = document.getElementById("cvView");
+let dragMode = null, lastM = null, movedModelDuringDrag = false;
+const activePts = new Map();
+let lastPinchDist = null;
+cvView.addEventListener("contextmenu", e => e.preventDefault());
+cvView.addEventListener("pointerdown", e => {
+  cvView.setPointerCapture(e.pointerId);
+  activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (activePts.size === 2) {
+    const [a, b] = [...activePts.values()];
+    lastPinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+    dragMode = "pinch";
+  } else {
+    lastM = { x: e.clientX, y: e.clientY };
+    dragMode = (e.shiftKey || e.button === 2) ? "moveModel" : "pan";
+  }
+});
+cvView.addEventListener("pointermove", e => {
+  if (!activePts.has(e.pointerId)) return;
+  activePts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (dragMode === "pinch" && activePts.size === 2) {
+    const [a, b] = [...activePts.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (lastPinchDist > 0) zoomBy(dist / lastPinchDist);
+    lastPinchDist = dist;
+    return;
+  }
+  if (!dragMode || !lastM) return;
+  const dx = e.clientX - lastM.x, dy = e.clientY - lastM.y;
+  lastM = { x: e.clientX, y: e.clientY };
+  const cam = state.cams[state.viewMode];
+  if (dragMode === "pan") {
+    cam.cx -= dx / cam.scale;
+    cam.cy += dy / cam.scale;
+    drawAll();
+  } else if (dragMode === "moveModel" && state.target) {
+    const ts = state.target.unitScale;
+    const dH = (dx / cam.scale) / ts;
+    const dV = -(dy / cam.scale) / ts;
+    if (state.viewMode === "plan") { state.cur.x += dH; state.cur.y += dV; }
+    else if (state.viewMode === "elev") { state.cur.x += dH; state.cur.z += dV; }
+    else { state.cur.y += dH; state.cur.z += dV; }
+    state.hasManualAlignment = true;
+    movedModelDuringDrag = true;
+    syncInputsFromState();
+    drawAll();
+  }
+});
+const endPtr = e => {
+  activePts.delete(e.pointerId);
+  if (activePts.size < 2) lastPinchDist = null;
+  if (activePts.size === 0) {
+    if (movedModelDuringDrag) { movedModelDuringDrag = false; saveAutoPreset(); }
+    dragMode = null;
+  }
+};
+cvView.addEventListener("pointerup", endPtr);
+cvView.addEventListener("pointercancel", endPtr);
+cvView.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoomBy(e.deltaY < 0 ? 1.15 : 0.87);
+}, { passive: false });
+window.addEventListener("resize", drawAll);
+refreshPresetSelect();
+drawAll();
+</script>
+</body>
+</html>
